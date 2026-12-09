@@ -7,6 +7,12 @@ Required:
     - log_analytics_workspace_id
     - name
     - sqs_urls
+Optional:
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -15,6 +21,37 @@ EOT
     log_analytics_workspace_id = string
     name                       = string
     sqs_urls                   = list(string)
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.sentinel_data_connector_aws_s3s : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.sentinel_data_connector_aws_s3s : (
+        length(v.destination_table) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.sentinel_data_connector_aws_s3s : (
+        alltrue([for x in v.sqs_urls : length(x) > 0])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
